@@ -343,8 +343,7 @@
   <div class="toast" id="toast">Saved</div>
 
   <script>
-    // ضع هنا رابط الـ Web App النهائي الذي ينتهي بـ /exec
-    const WEB_APP_URL = 'PASTE_YOUR_EXEC_URL_HERE';
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyQpf8oSt-KKU-xkDtBXVM-xiP18FBGDxoI7gmCRCXNC8krnLK54tGY4re3QMhWbgUbrA/exec';
     const AUTH_KEY = 'math_studio_auth_v1';
 
     const STORAGE_KEY = 'math_studio_workspace_v1';
@@ -428,10 +427,6 @@
         showGate('Please enter your access code.', true);
         return;
       }
-      if (!WEB_APP_URL || WEB_APP_URL.includes('PASTE_YOUR_EXEC_URL_HERE')) {
-        showGate('Set WEB_APP_URL first inside index.html.', true);
-        return;
-      }
 
       const btn = document.getElementById('unlockBtn');
       btn.disabled = true;
@@ -457,7 +452,6 @@
     async function sendResultToSheet(examObj, force = false) {
       const auth = getAuth();
       if (!auth || !auth.code) return;
-      if (!WEB_APP_URL || WEB_APP_URL.includes('PASTE_YOUR_EXEC_URL_HERE')) return;
 
       const score800 = calcScore800(examObj);
       const payload = {
