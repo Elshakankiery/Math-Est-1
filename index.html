@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Math Studio</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121931;
+      --surface-2: #182242;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.16);
+      --accent: #6366f1;
+      --accent-2: #22d3ee;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: radial-gradient(circle at top right, #1b2550 0%, var(--bg) 55%); color: var(--text); min-height: 100vh; padding-bottom: 104px; }
+
+    .app { max-width: 1000px; margin: 0 auto; padding: 16px; }
+
+    /* Top Header */
+    .header {
+      background: rgba(18, 25, 49, 0.78); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 22px; padding: 14px 16px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      margin-bottom: 14px;
+    }
+    .brand-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .title { font-size: 1.28rem; font-weight: 900; letter-spacing: -0.02em; }
+    .creator-chip {
+      font-size: 0.74rem; font-weight: 800; color: var(--accent-2);
+      background: rgba(34, 211, 238, 0.1); border: 1px solid rgba(34, 211, 238, 0.28);
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .student-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .student-input {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      border-radius: 12px; padding: 8px 12px; font-size: 0.85rem; min-width: 185px; outline: none;
+    }
+    .student-input:focus { border-color: var(--accent); }
+
+    button, .btn {
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 9px 14px; border-radius: 14px; font-size: 0.84rem; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 6px; text-decoration: none; transition: 0.15s ease;
+    }
+    button:hover, .btn:hover { background: var(--surface-2); border-color: rgba(99, 102, 241, 0.5); }
+    .btn-accent { background: linear-gradient(135deg, var(--accent), #4f46e5); border-color: transparent; color: #fff; }
+    .btn-danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.08); }
+
+    /* Prominent Solved Banner + Stats */
+    .top-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 720px) { .top-grid { grid-template-columns: 1fr; } }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 14px 16px; }
+    .stat-solved {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.24), rgba(34, 211, 238, 0.1));
+      border-color: rgba(129, 140, 248, 0.42);
+    }
+    .stat-k { font-size: 0.72rem; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-v-big { font-size: 2.2rem; font-weight: 900; line-height: 1.08; margin-top: 4px; }
+    .stat-v { font-size: 1.5rem; font-weight: 900; margin-top: 4px; }
+    .bar { height: 7px; background: rgba(148, 163, 184, 0.18); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+    .fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.25s ease; }
+
+    /* Horizontal Year Pills */
+    .pills-wrap { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; scrollbar-width: none; }
+    .pills-wrap::-webkit-scrollbar { display: none; }
+    .pill-btn {
+      flex: 0 0 auto; border-radius: 999px; padding: 7px 14px; font-size: 0.82rem;
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    }
+    .pill-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+    .search-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .search-row input, .search-row select {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      border-radius: 14px; padding: 9px 12px; font-size: 0.86rem; outline: none;
+    }
+    .search-row input { flex: 1; min-width: 180px; }
+
+    /* Exam Tiles */
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 10px; }
+    .tile {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      padding: 14px; cursor: pointer; display: flex; flex-direction: column; gap: 10px;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .tile:hover { transform: translateY(-2px); border-color: rgba(129, 140, 248, 0.58); }
+    .tile-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .tile-title { font-size: 1.04rem; font-weight: 800; display: flex; align-items: center; }
+    .dot { width: 9px; height: 9px; border-radius: 999px; display: inline-block; margin-right: 7px; flex-shrink: 0; }
+    .dot-Solved { background: var(--ok); }
+    .dot-InProgress { background: var(--warn); }
+    .dot-NotStarted { background: #64748b; }
+    .tile-sub { font-size: 0.8rem; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
+    .score-800 { color: var(--text); font-weight: 900; }
+    .mini-bar { height: 4px; background: rgba(148, 163, 184, 0.16); border-radius: 999px; overflow: hidden; }
+    .mini-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+
+    /* Cards for Analytics / Backup */
+    .card-box { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 18px; margin-bottom: 14px; }
+    .card-box h2 { font-size: 1.05rem; margin-bottom: 12px; }
+
+    /* Floating Dock */
+    .dock {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 40;
+      background: rgba(18, 25, 49, 0.92); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: 999px; padding: 6px;
+      display: flex; gap: 4px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+    .dock button {
+      border: none; background: transparent; color: var(--muted); border-radius: 999px;
+      padding: 9px 16px; font-size: 0.82rem;
+    }
+    .dock button.active { background: var(--accent); color: #fff; }
+
+    /* Modal Sheet */
+    .backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72); backdrop-filter: blur(6px);
+      display: none; align-items: flex-end; justify-content: center; z-index: 70;
+    }
+    @media (min-width: 680px) { .backdrop { align-items: center; padding: 16px; } }
+    .backdrop.open { display: flex; }
+    .sheet {
+      background: var(--surface); border: 1px solid var(--border); width: 100%; max-width: 490px;
+      border-radius: 24px 24px 0 0; padding: 20px; max-height: 90vh; overflow-y: auto;
+    }
+    @media (min-width: 680px) { .sheet { border-radius: 24px; } }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.75rem; color: var(--muted); font-weight: 700; margin-bottom: 5px; }
+    .field input, .field select, .field textarea {
+      width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      border-radius: 12px; padding: 10px 12px; font-size: 0.9rem; outline: none;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+
+    /* Joined Score / Total Box */
+    .score-pair {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 4px 8px;
+    }
+    .score-pair:focus-within { border-color: var(--accent); }
+    .score-pair input {
+      width: 100%; background: transparent; border: none; color: var(--text);
+      padding: 7px 6px; font-size: 0.95rem; font-weight: 700; text-align: center; outline: none;
+    }
+    .score-slash { color: var(--muted); font-size: 1.15rem; font-weight: 900; user-select: none; }
+
+    .score-preview {
+      background: rgba(99, 102, 241, 0.14); border: 1px solid rgba(129, 140, 248, 0.3);
+      border-radius: 14px; padding: 10px 12px; display: flex; justify-content: space-between;
+      align-items: center; font-size: 0.88rem; margin-bottom: 12px;
+    }
+
+    .toast {
+      position: fixed; top: 18px; right: 18px; z-index: 95;
+      background: var(--text); color: var(--bg); padding: 9px 15px; border-radius: 999px;
+      font-size: 0.82rem; font-weight: 800; opacity: 0; transition: opacity 0.2s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div>
+        <div class="brand-row">
+          <div class="title">Math Studio</div>
+          <span class="creator-chip">By Marwan Elshakankery</span>
+        </div>
+        <div id="studentBadge" style="font-size:0.8rem;color:var(--muted);margin-top:3px;">No student name set</div>
+      </div>
+      <div class="student-row">
+        <input type="text" class="student-input" id="studentNameInput" placeholder="Student name..." />
+        <button class="btn-accent" id="openAddBtn">+ New Exam</button>
+      </div>
+    </header>
+
+    <!-- HOME / EXAMS -->
+    <section id="tab-home">
+      <div class="top-grid">
+        <div class="stat stat-solved">
+          <div class="stat-k">Solved Exams</div>
+          <div class="stat-v-big" id="sSolved">0/0</div>
+          <div class="bar"><div class="fill" id="sSolvedBar" style="width:0%"></div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-k">Avg Score / 800</div>
+          <div class="stat-v" id="sAvg800">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-k">Wrong Total</div>
+          <div class="stat-v" id="sWrong">0</div>
+        </div>
+      </div>
+
+      <div class="pills-wrap" id="yearPills"></div>
+
+      <div class="search-row">
+        <input type="search" id="qInput" placeholder="Search exam, notes, wrong Q#..." />
+        <select id="statusSel">
+          <option value="all">All</option>
+          <option value="Not Started">Not Started</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Solved">Solved</option>
+        </select>
+      </div>
+
+      <div class="tiles" id="tilesGrid"></div>
+    </section>
+
+    <!-- ANALYTICS -->
+    <section id="tab-stats" style="display:none;">
+      <div class="card-box">
+        <h2>Yearly Completion & Score / 800</h2>
+        <div id="chartArea"></div>
+      </div>
+    </section>
+
+    <!-- BACKUP -->
+    <section id="tab-backup" style="display:none;">
+      <div class="card-box">
+        <h2>Backup & Device Sync</h2>
+        <p style="color:var(--muted);font-size:0.88rem;margin-bottom:14px;">
+          Each browser keeps its own independent data in <code>localStorage</code>. Export before switching devices or clearing browser data.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          <button id="exportBtn">⬇ Export JSON</button>
+          <label class="btn">⬆ Import JSON <input type="file" id="importInput" accept=".json" hidden /></label>
+          <button class="btn-danger" id="resetBtn">Reset Workspace</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- DETAIL MODAL (NO DELETE) -->
+  <div class="backdrop" id="detailBackdrop">
+    <div class="sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h2 id="mTitle" style="font-size:1.2rem;font-weight:900;">Exam</h2>
+        <button id="closeDetail">✕</button>
+      </div>
+      <div class="score-preview">
+        <div>
+          <div style="color:var(--muted);font-size:0.74rem;font-weight:700;">Calculated Score</div>
+          <strong id="mScore800" style="font-size:1.1rem;">— / 800</strong>
+        </div>
+        <span id="mWrongCountBadge" style="font-size:0.8rem;color:var(--muted);font-weight:700;">0 wrong</span>
+      </div>
+      <div class="field">
+        <label>Status</label>
+        <select id="mStatus">
+          <option value="Not Started">Not Started</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Solved">Solved</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Raw Result — Score / Total (updates 800 score automatically)</label>
+        <div class="score-pair">
+          <input type="number" step="any" min="0" id="mScore" placeholder="Score" aria-label="Score" />
+          <span class="score-slash">/</span>
+          <input type="number" step="any" min="0" id="mTotal" placeholder="Total" aria-label="Total" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Wrong Q# (optional — 0–3 = 800, then -20 per wrong)</label>
+        <input type="text" id="mWrong" placeholder="e.g. 3, 7, 12, 19" />
+      </div>
+      <div class="field"><label>PDF File Name (override)</label><input type="text" id="mPdf" /></div>
+      <div class="field"><label>Notes</label><textarea rows="3" id="mNotes"></textarea></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <a class="btn btn-accent" id="mPdfLink" href="#" target="_blank" rel="noopener noreferrer">Open PDF</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD MODAL -->
+  <div class="backdrop" id="addBackdrop">
+    <div class="sheet" style="max-width:400px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h2 style="font-size:1.15rem;font-weight:900;">New Exam</h2>
+        <button id="closeAdd">✕</button>
+      </div>
+      <div class="field"><label>Year</label><input type="number" id="aYear" value="2026" /></div>
+      <div class="field"><label>Label</label><input type="text" id="aLabel" placeholder="e.g. 8 or Sample 2" /></div>
+      <div class="field"><label>PDF Override (optional)</label><input type="text" id="aPdf" placeholder="1 2025.pdf" /></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button id="cancelAdd">Cancel</button>
+        <button class="btn-accent" id="saveAdd">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="dock">
+    <button class="active" data-tab="home">Workspace</button>
+    <button data-tab="stats">Analytics</button>
+    <button data-tab="backup">Backup</button>
+  </nav>
+
+  <div class="toast" id="toast">Saved</div>
+
+  <script>
+    const STORAGE_KEY = 'math_studio_workspace_v1';
+    const LEGACY_KEY = 'trial_jan_2027_math_tracker_v2';
+    const DEFAULT_EXAMS = [
+      { year: 2020, label: '10' }, { year: 2020, label: '12' },
+      { year: 2021, label: '3' }, { year: 2021, label: '5' }, { year: 2021, label: '6' },
+      { year: 2021, label: '8' }, { year: 2021, label: '10' }, { year: 2021, label: '12' },
+      { year: 2022, label: '2' }, { year: 2022, label: '3' }, { year: 2022, label: '6' }, { year: 2022, label: '9' },
+      { year: 2023, label: '1' }, { year: 2023, label: '3' }, { year: 2023, label: '5' },
+      { year: 2023, label: '7' }, { year: 2023, label: '10' }, { year: 2023, label: '12' },
+      { year: 2024, label: '1' }, { year: 2024, label: '3' }, { year: 2024, label: '5' },
+      { year: 2024, label: '7' }, { year: 2024, label: '10' }, { year: 2024, label: '12' },
+      { year: 2025, label: '1' }, { year: 2025, label: '4' }, { year: 2025, label: '5' },
+      { year: 2025, label: '7' }, { year: 2025, label: '10' }, { year: 2025, label: '12' },
+      { year: 2026, label: 'Sample' }, { year: 2026, label: '1' }, { year: 2026, label: '3' },
+      { year: 2026, label: '5' }, { year: 2026, label: '7' }, { year: 2026, label: '10' }, { year: 2026, label: '12' }
+    ].map((e, i) => ({
+      id: `${e.year}-${e.label}-${i}`, year: e.year, label: e.label,
+      pdfFile: '', status: 'Not Started', score: '', total: '', wrongQuestions: '', notes: ''
+    }));
+
+    let state = loadState();
+    let activeYear = 'all';
+    let activeId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && Array.isArray(p.exams)) return { studentName: p.studentName || '', exams: p.exams };
+        }
+        const legacy = localStorage.getItem(LEGACY_KEY);
+        if (legacy) {
+          const p = JSON.parse(legacy);
+          if (Array.isArray(p) && p.length) return { studentName: '', exams: p };
+        }
+      } catch {}
+      return { studentName: '', exams: JSON.parse(JSON.stringify(DEFAULT_EXAMS)) };
+    }
+
+    function save(msg) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg; t.classList.add('show');
+        clearTimeout(save._t); save._t = setTimeout(() => t.classList.remove('show'), 1400);
+      }
+    }
+
+    const pdfUrl = e => {
+      const r = (e.pdfFile && e.pdfFile.trim()) ? e.pdfFile.trim() : `${e.label} ${e.year}.pdf`;
+      return (r.includes('%20') || /^https?:\/\//i.test(r)) ? r : encodeURI(r);
+    };
+    const loggedWrongCount = s => (!s || !s.trim()) ? 0 : s.split(/[,\s;]+/).filter(Boolean).length;
+    const dotClass = s => s === 'In Progress' ? 'dot-InProgress' : s === 'Solved' ? 'dot-Solved' : 'dot-NotStarted';
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+
+    function getEffectiveWrong(e) {
+      const s = parseFloat(e.score), t = parseFloat(e.total);
+      if (!isNaN(s) && !isNaN(t) && t > 0 && e.score !== '' && e.total !== '') {
+        return Math.max(0, t - s);
+      }
+      if (e.wrongQuestions && e.wrongQuestions.trim()) {
+        return loggedWrongCount(e.wrongQuestions);
+      }
+      return null;
+    }
+
+    function calcScore800(e) {
+      const w = getEffectiveWrong(e);
+      if (w !== null) {
+        const extra = Math.max(0, w - 3);
+        return Math.max(200, Math.round(800 - extra * 20));
+      }
+      if (e.status === 'Solved') return 800;
+      return null;
+    }
+
+    function hasResult(e) {
+      return e.status === 'Solved' || getEffectiveWrong(e) !== null;
+    }
+
+    function syncStudentUI() {
+      const inp = document.getElementById('studentNameInput');
+      if (document.activeElement !== inp) inp.value = state.studentName || '';
+      document.getElementById('studentBadge').textContent = state.studentName ? `Student: ${state.studentName}` : 'No student name set';
+    }
+
+    function renderPills() {
+      const years = [...new Set(state.exams.map(e => e.year))].sort((a, b) => a - b);
+      document.getElementById('yearPills').innerHTML = ['all', ...years].map(y =>
+        `<button class="pill-btn ${String(activeYear) === String(y) ? 'active' : ''}" data-y="${y}">${y === 'all' ? 'All Years' : y}</button>`
+      ).join('');
+    }
+
+    function renderStats() {
+      const exams = state.exams;
+      const solved = exams.filter(e => e.status === 'Solved').length;
+      const pctDone = exams.length ? Math.round((solved / exams.length) * 100) : 0;
+
+      let s800Sum = 0, s800Count = 0, wrongTotal = 0;
+      exams.forEach(e => {
+        const w = getEffectiveWrong(e);
+        if (w !== null) wrongTotal += w;
+        const sc = calcScore800(e);
+        if (sc !== null && hasResult(e)) {
+          s800Sum += sc;
+          s800Count++;
+        }
+      });
+
+      document.getElementById('sSolved').textContent = `${solved}/${exams.length}`;
+      document.getElementById('sSolvedBar').style.width = `${pctDone}%`;
+      document.getElementById('sAvg800').textContent = s800Count ? `${Math.round(s800Sum / s800Count)} / 800` : '—';
+      document.getElementById('sWrong').textContent = Number.isInteger(wrongTotal) ? wrongTotal : wrongTotal.toFixed(1);
+
+      const years = [...new Set(exams.map(e => e.year))].sort((a, b) => a - b);
+      document.getElementById('chartArea').innerHTML = years.map(y => {
+        const list = exams.filter(e => e.year === y);
+        const done = list.filter(e => e.status === 'Solved').length;
+        const pct = list.length ? Math.round((done / list.length) * 100) : 0;
+        const scores = list.filter(hasResult).map(calcScore800).filter(v => v !== null);
+        const avgY = scores.length ? `${Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)}/800` : '—';
+        return `
+          <div style="margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:4px;">
+              <strong>${y}</strong><span style="color:var(--muted);">${done}/${list.length} (${pct}%) • Avg ${avgY}</span>
+            </div>
+            <svg width="100%" height="10" style="display:block;border-radius:999px;background:rgba(148,163,184,0.14);overflow:hidden;">
+              <rect x="0" y="0" width="${pct}%" height="10" rx="5" fill="#6366f1"></rect>
+            </svg>
+          </div>`;
+      }).join('');
+    }
+
+    function renderTiles() {
+      const q = document.getElementById('qInput').value.trim().toLowerCase();
+      const sf = document.getElementById('statusSel').value;
+      const items = state.exams.filter(e => {
+        if (activeYear !== 'all' && String(e.year) !== String(activeYear)) return false;
+        if (sf !== 'all' && e.status !== sf) return false;
+        if (q && !`${e.label}/${e.year} ${e.notes} ${e.wrongQuestions}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('tilesGrid').innerHTML = items.map(e => {
+        const sc = calcScore800(e);
+        const showScore = hasResult(e) && sc !== null;
+        const barPct = showScore ? Math.round(((sc - 200) / 600) * 100) : (e.status === 'In Progress' ? 40 : 0);
+        const w = getEffectiveWrong(e);
+        const rawLabel = (e.score !== '' && e.total !== '') ? `${e.score}/${e.total}` : (w ? `${w} wrong` : 'Edit');
+        return `
+          <div class="tile" data-id="${esc(e.id)}">
+            <div class="tile-top">
+              <div class="tile-title"><span class="dot ${dotClass(e.status)}"></span>${esc(e.label)} / ${e.year}</div>
+              <a class="btn" style="padding:4px 9px;font-size:0.75rem;" href="${esc(pdfUrl(e))}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">PDF</a>
+            </div>
+            <div class="tile-sub">
+              <span class="score-800">${showScore ? `${sc} / 800` : esc(e.status)}</span>
+              <span>${esc(rawLabel)}</span>
+            </div>
+            <div class="mini-bar"><div class="mini-fill" style="width:${barPct}%"></div></div>
+          </div>`;
+      }).join('');
+
+      syncStudentUI();
+      renderStats();
+    }
+
+    function updateModalPreview(e) {
+      const sc = calcScore800(e);
+      const w = getEffectiveWrong(e);
+      document.getElementById('mScore800').textContent = sc !== null ? `${sc} / 800` : '— / 800';
+      document.getElementById('mWrongCountBadge').textContent = w !== null ? `${w} wrong` : '0 wrong';
+    }
+
+    function openModal(id) {
+      const e = state.exams.find(x => x.id === id); if (!e) return;
+      activeId = id;
+      document.getElementById('mTitle').textContent = `${e.label} / ${e.year}`;
+      document.getElementById('mStatus').value = e.status;
+      document.getElementById('mWrong').value = e.wrongQuestions;
+      document.getElementById('mScore').value = e.score;
+      document.getElementById('mTotal').value = e.total;
+      document.getElementById('mPdf').value = e.pdfFile || '';
+      document.getElementById('mPdf').placeholder = `${e.label} ${e.year}.pdf`;
+      document.getElementById('mNotes').value = e.notes;
+      document.getElementById('mPdfLink').href = pdfUrl(e);
+      updateModalPreview(e);
+      document.getElementById('detailBackdrop').classList.add('open');
+    }
+
+    function syncModal(rebuildTiles) {
+      const e = state.exams.find(x => x.id === activeId); if (!e) return;
+      e.status = document.getElementById('mStatus').value;
+      e.wrongQuestions = document.getElementById('mWrong').value;
+      e.score = document.getElementById('mScore').value;
+      e.total = document.getElementById('mTotal').value;
+      e.pdfFile = document.getElementById('mPdf').value;
+      e.notes = document.getElementById('mNotes').value;
+      document.getElementById('mPdfLink').href = pdfUrl(e);
+      updateModalPreview(e);
+      save();
+      renderStats();
+      if (rebuildTiles) renderTiles();
+    }
+
+    document.getElementById('studentNameInput').addEventListener('input', e => {
+      state.studentName = e.target.value;
+      save();
+      syncStudentUI();
+    });
+
+    document.getElementById('tilesGrid').addEventListener('click', e => {
+      const t = e.target.closest('.tile'); if (t) openModal(t.dataset.id);
+    });
+    document.getElementById('yearPills').addEventListener('click', e => {
+      const b = e.target.closest('.pill-btn'); if (!b) return;
+      activeYear = b.dataset.y; renderPills(); renderTiles();
+    });
+
+    ['mWrong', 'mScore', 'mTotal', 'mPdf', 'mNotes'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => syncModal(false));
+    });
+    document.getElementById('mStatus').addEventListener('change', () => syncModal(true));
+
+    document.getElementById('closeDetail').onclick = () => {
+      document.getElementById('detailBackdrop').classList.remove('open');
+      renderTiles();
+    };
+    document.getElementById('detailBackdrop').onclick = e => {
+      if (e.target.id === 'detailBackdrop') {
+        e.target.classList.remove('open');
+        renderTiles();
+      }
+    };
+
+    document.querySelectorAll('.dock button').forEach(btn => btn.onclick = () => {
+      document.querySelectorAll('.dock button').forEach(b => b.classList.toggle('active', b === btn));
+      ['home','stats','backup'].forEach(t => document.getElementById(`tab-${t}`).style.display = (t === btn.dataset.tab) ? '' : 'none');
+    });
+
+    ['qInput','statusSel'].forEach(id => document.getElementById(id).addEventListener('input', renderTiles));
+
+    const addB = document.getElementById('addBackdrop');
+    document.getElementById('openAddBtn').onclick = () => addB.classList.add('open');
+    document.getElementById('closeAdd').onclick = document.getElementById('cancelAdd').onclick = () => addB.classList.remove('open');
+    document.getElementById('saveAdd').onclick = () => {
+      const year = parseInt(document.getElementById('aYear').value, 10);
+      const label = document.getElementById('aLabel').value.trim();
+      const pdfFile = document.getElementById('aPdf').value.trim();
+      if (!year || !label) return alert('Enter Year and Label');
+      state.exams.push({ id: `${year}-${label}-${Date.now()}`, year, label, pdfFile, status: 'Not Started', score: '', total: '', wrongQuestions: '', notes: '' });
+      document.getElementById('aLabel').value = ''; document.getElementById('aPdf').value = '';
+      addB.classList.remove('open'); save('Created'); renderPills(); renderTiles();
+    };
+
+    document.getElementById('exportBtn').onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = url; a.download = `math_studio_${(state.studentName || 'backup').toLowerCase().replace(/\s+/g,'_')}_${new Date().toISOString().slice(0,10)}.json`;
+      a.click(); URL.revokeObjectURL(url); save('Exported');
+    };
+    document.getElementById('importInput').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader(); r.onload = ev => {
+        try {
+          const d = JSON.parse(ev.target.result);
+          if (Array.isArray(d)) state = { studentName: state.studentName || '', exams: d };
+          else if (d && Array.isArray(d.exams)) state = { studentName: d.studentName || '', exams: d.exams };
+          else throw 0;
+          save('Imported'); renderPills(); renderTiles();
+        } catch { alert('Invalid JSON'); }
+      };
+      r.readAsText(f); e.target.value = '';
+    };
+    document.getElementById('resetBtn').onclick = () => {
+      if (!confirm('Reset all data?')) return;
+      state = { studentName: state.studentName || '', exams: JSON.parse(JSON.stringify(DEFAULT_EXAMS)) };
+      save('Reset'); renderPills(); renderTiles();
+    };
+
+    renderPills();
+    renderTiles();
+  </script>
+</body>
+</html>
