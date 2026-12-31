@@ -23,6 +23,20 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body { background: radial-gradient(circle at top right, #1b2550 0%, var(--bg) 55%); color: var(--text); min-height: 100vh; padding-bottom: 104px; }
 
+    /* Access Gate */
+    #gateScreen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .gate-card {
+      width: 100%; max-width: 400px; background: rgba(18, 25, 49, 0.92);
+      border: 1px solid var(--border); border-radius: 24px; padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .gate-card h2 { font-size: 1.35rem; font-weight: 900; margin-bottom: 6px; }
+    .gate-card p { color: var(--muted); font-size: 0.86rem; margin-bottom: 14px; }
+    .gate-status { margin-top: 10px; font-size: 0.84rem; font-weight: 700; min-height: 20px; color: var(--accent-2); }
+    .gate-status.err { color: #fca5a5; }
+
     .app { max-width: 1000px; margin: 0 auto; padding: 16px; }
 
     /* Top Header */
@@ -52,6 +66,7 @@
       display: inline-flex; align-items: center; gap: 6px; text-decoration: none; transition: 0.15s ease;
     }
     button:hover, .btn:hover { background: var(--surface-2); border-color: rgba(99, 102, 241, 0.5); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-accent { background: linear-gradient(135deg, var(--accent), #4f46e5); border-color: transparent; color: #fff; }
     .btn-danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.08); }
 
@@ -168,7 +183,25 @@
   </style>
 </head>
 <body>
-  <div class="app">
+  <!-- ACCESS GATE -->
+  <section id="gateScreen">
+    <div class="gate-card">
+      <div class="brand-row" style="margin-bottom:8px;">
+        <div class="title">Math Studio</div>
+        <span class="creator-chip">Whitelist Access</span>
+      </div>
+      <p>Enter your approved access code to unlock your workspace.</p>
+      <div class="field">
+        <label for="accessCodeInput">Access Code</label>
+        <input type="text" id="accessCodeInput" placeholder="e.g. 6005" autocomplete="off" />
+      </div>
+      <button class="btn-accent" id="unlockBtn" style="width:100%;justify-content:center;">Unlock Workspace</button>
+      <div class="gate-status" id="gateStatus"></div>
+    </div>
+  </section>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="app" id="appRoot" style="display:none;">
     <header class="header">
       <div>
         <div class="brand-row">
@@ -180,6 +213,7 @@
       <div class="student-row">
         <input type="text" class="student-input" id="studentNameInput" placeholder="Student name..." />
         <button class="btn-accent" id="openAddBtn">+ New Exam</button>
+        <button id="lockBtn" title="Lock session">Lock</button>
       </div>
     </header>
 
@@ -276,7 +310,8 @@
       </div>
       <div class="field"><label>PDF File Name (override)</label><input type="text" id="mPdf" /></div>
       <div class="field"><label>Notes</label><textarea rows="3" id="mNotes"></textarea></div>
-      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+      <div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap;">
+        <button id="syncResultBtn">⬆ Sync to Sheet</button>
         <a class="btn btn-accent" id="mPdfLink" href="#" target="_blank" rel="noopener noreferrer">Open PDF</a>
       </div>
     </div>
@@ -299,7 +334,7 @@
     </div>
   </div>
 
-  <nav class="dock">
+  <nav class="dock" id="dockNav" style="display:none;">
     <button class="active" data-tab="home">Workspace</button>
     <button data-tab="stats">Analytics</button>
     <button data-tab="backup">Backup</button>
@@ -308,6 +343,10 @@
   <div class="toast" id="toast">Saved</div>
 
   <script>
+    // ضع هنا رابط الـ Web App النهائي الذي ينتهي بـ /exec
+    const WEB_APP_URL = 'PASTE_YOUR_EXEC_URL_HERE';
+    const AUTH_KEY = 'math_studio_auth_v1';
+
     const STORAGE_KEY = 'math_studio_workspace_v1';
     const LEGACY_KEY = 'trial_jan_2027_math_tracker_v2';
     const DEFAULT_EXAMS = [
@@ -331,6 +370,7 @@
     let state = loadState();
     let activeYear = 'all';
     let activeId = null;
+    const syncedSignatures = new Set();
 
     function loadState() {
       try {
@@ -354,6 +394,97 @@
         const t = document.getElementById('toast');
         t.textContent = msg; t.classList.add('show');
         clearTimeout(save._t); save._t = setTimeout(() => t.classList.remove('show'), 1400);
+      }
+    }
+
+    function getAuth() {
+      try { return JSON.parse(sessionStorage.getItem(AUTH_KEY) || 'null'); } catch { return null; }
+    }
+
+    function showApp(auth) {
+      if (auth && auth.studentName && !state.studentName) {
+        state.studentName = auth.studentName;
+        save();
+      }
+      document.getElementById('gateScreen').style.display = 'none';
+      document.getElementById('appRoot').style.display = '';
+      document.getElementById('dockNav').style.display = '';
+      renderPills();
+      renderTiles();
+    }
+
+    function showGate(msg = '', isErr = false) {
+      document.getElementById('appRoot').style.display = 'none';
+      document.getElementById('dockNav').style.display = 'none';
+      document.getElementById('gateScreen').style.display = 'flex';
+      const el = document.getElementById('gateStatus');
+      el.textContent = msg;
+      el.classList.toggle('err', isErr);
+    }
+
+    async function verifyCode(code) {
+      const clean = String(code || '').trim().toUpperCase();
+      if (!clean) {
+        showGate('Please enter your access code.', true);
+        return;
+      }
+      if (!WEB_APP_URL || WEB_APP_URL.includes('PASTE_YOUR_EXEC_URL_HERE')) {
+        showGate('Set WEB_APP_URL first inside index.html.', true);
+        return;
+      }
+
+      const btn = document.getElementById('unlockBtn');
+      btn.disabled = true;
+      showGate('Checking whitelist...');
+
+      try {
+        const res = await fetch(`${WEB_APP_URL}?code=${encodeURIComponent(clean)}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.allowed) {
+          const auth = { code: clean, studentName: data.studentName || '' };
+          sessionStorage.setItem(AUTH_KEY, JSON.stringify(auth));
+          showApp(auth);
+        } else {
+          showGate(`Access denied (${data && data.reason ? data.reason : 'not_approved'}).`, true);
+        }
+      } catch {
+        showGate('Network error while verifying code.', true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function sendResultToSheet(examObj, force = false) {
+      const auth = getAuth();
+      if (!auth || !auth.code) return;
+      if (!WEB_APP_URL || WEB_APP_URL.includes('PASTE_YOUR_EXEC_URL_HERE')) return;
+
+      const score800 = calcScore800(examObj);
+      const payload = {
+        code: auth.code,
+        studentName: state.studentName || auth.studentName || '',
+        exam: `${examObj.label} / ${examObj.year}`,
+        status: examObj.status,
+        score: examObj.score,
+        total: examObj.total,
+        score800: score800 !== null ? `${score800}/800` : '',
+        wrongQuestions: examObj.wrongQuestions || ''
+      };
+
+      const sig = JSON.stringify([payload.code, payload.exam, payload.status, payload.score, payload.total, payload.score800]);
+      if (!force && syncedSignatures.has(sig)) return;
+
+      try {
+        await fetch(WEB_APP_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        syncedSignatures.add(sig);
+        save('Synced to Sheet');
+      } catch {
+        save('Sync failed');
       }
     }
 
@@ -500,7 +631,7 @@
       document.getElementById('detailBackdrop').classList.add('open');
     }
 
-    function syncModal(rebuildTiles) {
+    function syncModal(rebuildTiles, autoSyncSolved = false) {
       const e = state.exams.find(x => x.id === activeId); if (!e) return;
       e.status = document.getElementById('mStatus').value;
       e.wrongQuestions = document.getElementById('mWrong').value;
@@ -513,7 +644,24 @@
       save();
       renderStats();
       if (rebuildTiles) renderTiles();
+      if (autoSyncSolved && e.status === 'Solved') sendResultToSheet(e, false);
     }
+
+    document.getElementById('unlockBtn').addEventListener('click', () => {
+      verifyCode(document.getElementById('accessCodeInput').value);
+    });
+    document.getElementById('accessCodeInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') verifyCode(e.target.value);
+    });
+    document.getElementById('lockBtn').addEventListener('click', () => {
+      sessionStorage.removeItem(AUTH_KEY);
+      showGate('Session locked.');
+    });
+
+    document.getElementById('syncResultBtn').addEventListener('click', () => {
+      const e = state.exams.find(x => x.id === activeId);
+      if (e) sendResultToSheet(e, true);
+    });
 
     document.getElementById('studentNameInput').addEventListener('input', e => {
       state.studentName = e.target.value;
@@ -530,9 +678,9 @@
     });
 
     ['mWrong', 'mScore', 'mTotal', 'mPdf', 'mNotes'].forEach(id => {
-      document.getElementById(id).addEventListener('input', () => syncModal(false));
+      document.getElementById(id).addEventListener('input', () => syncModal(false, false));
     });
-    document.getElementById('mStatus').addEventListener('change', () => syncModal(true));
+    document.getElementById('mStatus').addEventListener('change', () => syncModal(true, true));
 
     document.getElementById('closeDetail').onclick = () => {
       document.getElementById('detailBackdrop').classList.remove('open');
@@ -590,8 +738,12 @@
       save('Reset'); renderPills(); renderTiles();
     };
 
-    renderPills();
-    renderTiles();
+    const existingAuth = getAuth();
+    if (existingAuth && existingAuth.code) {
+      showApp(existingAuth);
+    } else {
+      showGate();
+    }
   </script>
 </body>
 </html>
