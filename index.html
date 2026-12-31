@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trial January 2027 - Math Exam Tracker</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --solved-bg: #dcfce7;
+      --solved-text: #166534;
+      --progress-bg: #fef3c7;
+      --progress-text: #92400e;
+      --notstarted-bg: #f1f5f9;
+      --notstarted-text: #475569;
+      --danger: #dc2626;
+      --radius: 14px;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 24px 16px 60px; line-height: 1.5; }
+    .container { max-width: 1120px; margin: 0 auto; }
+
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+      margin-bottom: 22px;
+    }
+    header h1 { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; }
+    header p { color: var(--muted); font-size: 0.95rem; margin-top: 2px; }
+
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, .btn {
+      cursor: pointer; border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 9px 14px; border-radius: 10px; font-size: 0.875rem; font-weight: 600;
+      transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 6px;
+    }
+    button:hover, .btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn-danger { color: var(--danger); }
+    .btn-danger:hover { background: #fef2f2; border-color: #fecaca; }
+
+    .dashboard {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-value { font-size: 1.65rem; font-weight: 800; margin-top: 4px; color: var(--text); }
+    .stat-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .progress-wrap {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px; margin-bottom: 20px; box-shadow: var(--shadow);
+    }
+    .progress-header { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; }
+    .progress-bar { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #4f46e5, #10b981); width: 0%; transition: width 0.3s ease; }
+
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px;
+      background: var(--card); border: 1px solid var(--border); padding: 12px; border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .controls input, .controls select {
+      padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.9rem;
+      outline: none; background: #fff; color: var(--text);
+    }
+    .controls input:focus, .controls select:focus { border-color: var(--primary); }
+    .controls input[type="search"] { flex: 1; min-width: 220px; }
+
+    .year-section { margin-bottom: 26px; }
+    .year-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 14px; border-radius: 10px; margin-bottom: 12px; font-weight: 800; font-size: 1.15rem;
+    }
+    .year-count { font-size: 0.82rem; font-weight: 600; opacity: 0.85; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 12px; }
+
+    .exam-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px;
+      border-top: 4px solid #cbd5e1;
+    }
+    .exam-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .exam-title { font-size: 1.05rem; font-weight: 800; }
+    .status-select {
+      font-size: 0.78rem; font-weight: 700; padding: 5px 8px; border-radius: 999px; border: none; cursor: pointer;
+    }
+    .status-not-started { background: var(--notstarted-bg); color: var(--notstarted-text); }
+    .status-in-progress { background: var(--progress-bg); color: var(--progress-text); }
+    .status-solved { background: var(--solved-bg); color: var(--solved-text); }
+
+    .score-row { display: flex; align-items: center; gap: 6px; font-size: 0.88rem; font-weight: 600; }
+    .score-row input {
+      width: 66px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px;
+      text-align: center; font-weight: 700; font-size: 0.9rem;
+    }
+    .score-pct { margin-left: auto; font-size: 0.82rem; font-weight: 700; color: var(--primary); }
+
+    .field-group label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+    .field-group input, .field-group textarea {
+      width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 0.84rem; resize: vertical;
+    }
+    .field-group input:focus, .field-group textarea:focus { outline: none; border-color: var(--primary); }
+
+    .card-footer { display: flex; justify-content: flex-end; }
+    .delete-btn { background: none; border: none; color: #94a3b8; font-size: 0.76rem; padding: 2px 4px; cursor: pointer; }
+    .delete-btn:hover { color: var(--danger); background: none; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); border-radius: var(--radius); width: 100%; max-width: 400px;
+      padding: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+    .modal h2 { font-size: 1.15rem; margin-bottom: 14px; }
+    .modal .field-group { margin-bottom: 12px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
+      padding: 10px 16px; border-radius: 10px; font-size: 0.86rem; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s ease; z-index: 100;
+    }
+    .toast.show { opacity: 1; }
+
+    .y-2020 { background: #fce7f3; color: #831843; border-color: #f9a8d4; }
+    .y-2021 { background: #e2e8f0; color: #1e293b; border-color: #cbd5e1; }
+    .y-2022 { background: #dbeafe; color: #1e3a8a; border-color: #93c5fd; }
+    .y-2023 { background: #f3e8ff; color: #581c87; border-color: #d8b4fe; }
+    .y-2024 { background: #ffe4e6; color: #881337; border-color: #fda4af; }
+    .y-2025 { background: #d1fae5; color: #064e3b; border-color: #6ee7b7; }
+    .y-2026 { background: #fef3c7; color: #78350f; border-color: #fcd34d; }
+    .y-default { background: #e0e7ff; color: #312e81; border-color: #a5b4fc; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Trial January 2027 — Math Tracker</h1>
+        <p>Track solved exams, scores, wrong question numbers, and live accuracy analytics.</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn-primary" id="openAddModal">+ Add Exam</button>
+        <button id="exportBtn">⬇ Export Backup</button>
+        <label class="btn" style="cursor:pointer;">
+          ⬆ Import Backup
+          <input type="file" id="importInput" accept=".json" hidden />
+        </label>
+        <button class="btn-danger" id="resetBtn">Reset All</button>
+      </div>
+    </header>
+
+    <section class="dashboard">
+      <div class="stat-card">
+        <div class="stat-label">Exams Solved</div>
+        <div class="stat-value" id="statSolved">0 / 0</div>
+        <div class="stat-sub" id="statInProgress">0 in progress</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Average Score</div>
+        <div class="stat-value" id="statAvg">—</div>
+        <div class="stat-sub">Across graded exams</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Correct</div>
+        <div class="stat-value" id="statCorrect" style="color:#16a34a;">0</div>
+        <div class="stat-sub" id="statAttempted">Out of 0 attempted</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Wrong</div>
+        <div class="stat-value" id="statWrong" style="color:#dc2626;">0</div>
+        <div class="stat-sub" id="statWrongLogged">0 wrong Q# logged</div>
+      </div>
+    </section>
+
+    <div class="progress-wrap">
+      <div class="progress-header">
+        <span>Overall Completion</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="controls">
+      <input type="search" id="searchInput" placeholder="Search by exam (e.g. 10/2020), notes, or wrong Q#..." />
+      <select id="yearFilter">
+        <option value="all">All Years</option>
+      </select>
+      <select id="statusFilter">
+        <option value="all">All Statuses</option>
+        <option value="Not Started">Not Started</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Solved">Solved</option>
+      </select>
+    </div>
+
+    <main id="examContainer"></main>
+  </div>
+
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal">
+      <h2>Add Custom Exam</h2>
+      <div class="field-group">
+        <label>Year</label>
+        <input type="number" id="newYear" min="2000" max="2035" value="2026" />
+      </div>
+      <div class="field-group">
+        <label>Month / Label (e.g. 5 or Sample 2)</label>
+        <input type="text" id="newLabel" placeholder="e.g. 8" />
+      </div>
+      <div class="modal-actions">
+        <button id="closeAddModal">Cancel</button>
+        <button class="btn-primary" id="saveNewExam">Add Exam</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Saved</div>
+
+  <script>
+    const STORAGE_KEY = 'trial_jan_2027_math_tracker_v2';
+
+    const DEFAULT_EXAMS = [
+      { year: 2020, label: '10' }, { year: 2020, label: '12' },
+      { year: 2021, label: '3' }, { year: 2021, label: '5' }, { year: 2021, label: '6' },
+      { year: 2021, label: '8' }, { year: 2021, label: '10' }, { year: 2021, label: '12' },
+      { year: 2022, label: '2' }, { year: 2022, label: '3' }, { year: 2022, label: '6' }, { year: 2022, label: '9' },
+      { year: 2023, label: '1' }, { year: 2023, label: '3' }, { year: 2023, label: '5' },
+      { year: 2023, label: '7' }, { year: 2023, label: '10' }, { year: 2023, label: '12' },
+      { year: 2024, label: '1' }, { year: 2024, label: '3' }, { year: 2024, label: '5' },
+      { year: 2024, label: '7' }, { year: 2024, label: '10' }, { year: 2024, label: '12' },
+      { year: 2025, label: '1' }, { year: 2025, label: '4' }, { year: 2025, label: '5' },
+      { year: 2025, label: '7' }, { year: 2025, label: '10' }, { year: 2025, label: '12' },
+      { year: 2026, label: 'Sample' }, { year: 2026, label: '1' }, { year: 2026, label: '3' },
+      { year: 2026, label: '5' }, { year: 2026, label: '7' }, { year: 2026, label: '10' }, { year: 2026, label: '12' }
+    ].map((e, i) => ({
+      id: `${e.year}-${e.label}-${i}`,
+      year: e.year,
+      label: e.label,
+      status: 'Not Started',
+      score: '',
+      total: '',
+      wrongQuestions: '',
+      notes: ''
+    }));
+
+    let exams = loadExams();
+
+    function loadExams() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (err) {
+        console.error('Failed to load from localStorage', err);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_EXAMS));
+    }
+
+    function saveExams(showMsg = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(exams));
+        if (showMsg) showToast('Saved automatically');
+      } catch (err) {
+        showToast('Could not save to browser storage');
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove('show'), 1800);
+    }
+
+    function yearClass(year) {
+      const map = { 2020:'y-2020', 2021:'y-2021', 2022:'y-2022', 2023:'y-2023', 2024:'y-2024', 2025:'y-2025', 2026:'y-2026' };
+      return map[year] || 'y-default';
+    }
+
+    function statusClass(status) {
+      if (status === 'Solved') return 'status-solved';
+      if (status === 'In Progress') return 'status-in-progress';
+      return 'status-not-started';
+    }
+
+    function countLoggedWrong(str) {
+      if (!str || !str.trim()) return 0;
+      return str.split(/[,\s;]+/).filter(Boolean).length;
+    }
+
+    function updateYearFilter() {
+      const sel = document.getElementById('yearFilter');
+      const current = sel.value;
+      const years = [...new Set(exams.map(e => e.year))].sort((a, b) => a - b);
+      sel.innerHTML = '<option value="all">All Years</option>' +
+        years.map(y => `<option value="${y}">${y}</option>`).join('');
+      if (years.map(String).includes(current)) sel.value = current;
+    }
+
+    function updateDashboard() {
+      const totalExams = exams.length;
+      const solved = exams.filter(e => e.status === 'Solved').length;
+      const inProgress = exams.filter(e => e.status === 'In Progress').length;
+
+      let pctSum = 0, gradedCount = 0;
+      let totalCorrect = 0, totalAttempted = 0, totalWrong = 0, totalWrongLogged = 0;
+
+      exams.forEach(e => {
+        const s = parseFloat(e.score);
+        const t = parseFloat(e.total);
+        if (!isNaN(s) && !isNaN(t) && t > 0) {
+          pctSum += (s / t) * 100;
+          gradedCount++;
+          totalCorrect += s;
+          totalAttempted += t;
+          totalWrong += Math.max(0, t - s);
+        }
+        totalWrongLogged += countLoggedWrong(e.wrongQuestions);
+      });
+
+      const completionPct = totalExams ? Math.round((solved / totalExams) * 100) : 0;
+      document.getElementById('statSolved').textContent = `${solved} / ${totalExams}`;
+      document.getElementById('statInProgress').textContent = `${inProgress} in progress`;
+      document.getElementById('statAvg').textContent = gradedCount ? `${(pctSum / gradedCount).toFixed(1)}%` : '—';
+      document.getElementById('statCorrect').textContent = Number.isInteger(totalCorrect) ? totalCorrect : totalCorrect.toFixed(1);
+      document.getElementById('statAttempted').textContent = `Out of ${Number.isInteger(totalAttempted) ? totalAttempted : totalAttempted.toFixed(1)} attempted`;
+      document.getElementById('statWrong').textContent = Number.isInteger(totalWrong) ? totalWrong : totalWrong.toFixed(1);
+      document.getElementById('statWrongLogged').textContent = `${totalWrongLogged} wrong Q# logged`;
+      document.getElementById('progressPct').textContent = `${completionPct}%`;
+      document.getElementById('progressFill').style.width = `${completionPct}%`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[m]));
+    }
+
+    function render() {
+      const search = document.getElementById('searchInput').value.trim().toLowerCase();
+      const yearFilter = document.getElementById('yearFilter').value;
+      const statusFilter = document.getElementById('statusFilter').value;
+
+      const filtered = exams.filter(e => {
+        if (yearFilter !== 'all' && String(e.year) !== yearFilter) return false;
+        if (statusFilter !== 'all' && e.status !== statusFilter) return false;
+        if (search) {
+          const hay = `${e.label}/${e.year} ${e.year} ${e.label} ${e.wrongQuestions} ${e.notes} ${e.status}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      const container = document.getElementById('examContainer');
+      const grouped = {};
+      filtered.forEach(e => {
+        if (!grouped[e.year]) grouped[e.year] = [];
+        grouped[e.year].push(e);
+      });
+
+      const years = Object.keys(grouped).sort((a, b) => a - b);
+      if (years.length === 0) {
+        container.innerHTML = `<div class="stat-card" style="text-align:center;color:#64748b;">No exams match your filters.</div>`;
+        updateDashboard();
+        return;
+      }
+
+      container.innerHTML = years.map(y => {
+        const list = grouped[y];
+        const solvedInYear = list.filter(e => e.status === 'Solved').length;
+        const yc = yearClass(Number(y));
+        const cards = list.map(e => {
+          const s = parseFloat(e.score);
+          const t = parseFloat(e.total);
+          const pct = (!isNaN(s) && !isNaN(t) && t > 0) ? `${((s / t) * 100).toFixed(1)}%` : '';
+          return `
+            <div class="exam-card" data-id="${escapeHtml(e.id)}" style="border-top-color: var(--accent, #cbd5e1);">
+              <div class="exam-top">
+                <div class="exam-title">${escapeHtml(e.label)} / ${e.year}</div>
+                <select class="status-select ${statusClass(e.status)}" data-field="status">
+                  <option value="Not Started" ${e.status==='Not Started'?'selected':''}>Not Started</option>
+                  <option value="In Progress" ${e.status==='In Progress'?'selected':''}>In Progress</option>
+                  <option value="Solved" ${e.status==='Solved'?'selected':''}>Solved</option>
+                </select>
+              </div>
+              <div class="score-row">
+                <span>Score:</span>
+                <input type="number" step="any" min="0" placeholder="__" data-field="score" value="${escapeHtml(e.score)}" />
+                <span>/</span>
+                <input type="number" step="any" min="0" placeholder="__" data-field="total" value="${escapeHtml(e.total)}" />
+                <span class="score-pct">${pct}</span>
+              </div>
+              <div class="field-group">
+                <label>Wrong Q# (e.g. 3, 7, 12)</label>
+                <input type="text" placeholder="e.g. 3, 7, 12" data-field="wrongQuestions" value="${escapeHtml(e.wrongQuestions)}" />
+              </div>
+              <div class="field-group">
+                <label>Notes</label>
+                <textarea rows="2" placeholder="Mistakes, time spent, reminders..." data-field="notes">${escapeHtml(e.notes)}</textarea>
+              </div>
+              <div class="card-footer">
+                <button class="delete-btn" data-action="delete">Delete</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <section class="year-section">
+            <div class="year-header ${yc}">
+              <span>${y}</span>
+              <span class="year-count">${solvedInYear} / ${list.length} Solved</span>
+            </div>
+            <div class="grid">${cards}</div>
+          </section>
+        `;
+      }).join('');
+
+      updateDashboard();
+    }
+
+    document.getElementById('examContainer').addEventListener('input', e => {
+      const card = e.target.closest('.exam-card');
+      if (!card) return;
+      const field = e.target.dataset.field;
+      if (!field) return;
+      const exam = exams.find(x => x.id === card.dataset.id);
+      if (!exam) return;
+      exam[field] = e.target.value;
+      if (field === 'score' || field === 'total') {
+        const s = parseFloat(exam.score);
+        const t = parseFloat(exam.total);
+        card.querySelector('.score-pct').textContent = (!isNaN(s) && !isNaN(t) && t > 0) ? `${((s / t) * 100).toFixed(1)}%` : '';
+      }
+      saveExams();
+      updateDashboard();
+    });
+
+    document.getElementById('examContainer').addEventListener('change', e => {
+      if (e.target.dataset.field === 'status') {
+        const card = e.target.closest('.exam-card');
+        const exam = exams.find(x => x.id === card.dataset.id);
+        if (!exam) return;
+        exam.status = e.target.value;
+        saveExams(true);
+        render();
+      }
+    });
+
+    document.getElementById('examContainer').addEventListener('click', e => {
+      if (e.target.dataset.action === 'delete') {
+        const card = e.target.closest('.exam-card');
+        if (confirm('Delete this exam?')) {
+          exams = exams.filter(x => x.id !== card.dataset.id);
+          saveExams(true);
+          updateYearFilter();
+          render();
+        }
+      }
+    });
+
+    document.getElementById('searchInput').addEventListener('input', render);
+    document.getElementById('yearFilter').addEventListener('change', render);
+    document.getElementById('statusFilter').addEventListener('change', render);
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(exams, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `math_tracker_backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup downloaded');
+    });
+
+    document.getElementById('importInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (!Array.isArray(data)) throw new Error('Invalid format');
+          exams = data;
+          saveExams();
+          updateYearFilter();
+          render();
+          showToast('Backup restored successfully');
+        } catch {
+          alert('Invalid backup JSON file.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (confirm('Reset all exams back to Not Started and clear all scores/notes?')) {
+        exams = JSON.parse(JSON.stringify(DEFAULT_EXAMS));
+        saveExams();
+        updateYearFilter();
+        render();
+        showToast('All data reset');
+      }
+    });
+
+    const modal = document.getElementById('addModal');
+    document.getElementById('openAddModal').addEventListener('click', () => modal.classList.add('open'));
+    document.getElementById('closeAddModal').addEventListener('click', () => modal.classList.remove('open'));
+    document.getElementById('saveNewExam').addEventListener('click', () => {
+      const year = parseInt(document.getElementById('newYear').value, 10);
+      const label = document.getElementById('newLabel').value.trim();
+      if (!year || !label) { alert('Please enter both Year and Label.'); return; }
+      exams.push({
+        id: `${year}-${label}-${Date.now()}`,
+        year, label,
+        status: 'Not Started',
+        score: '', total: '', wrongQuestions: '', notes: ''
+      });
+      document.getElementById('newLabel').value = '';
+      modal.classList.remove('open');
+      saveExams(true);
+      updateYearFilter();
+      render();
+    });
+
+    updateYearFilter();
+    render();
+  </script>
+</body>
+</html>
